@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>𝐋𝐨𝐢𝐝 𝐌𝐨𝐯𝐢𝐞𝐬 𝐇𝐮𝐧 🍿</title>
+    <!-- Firebase SDK Scripts -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <style>
+        /* --- Basic Setup --- */
+        :root {
+            --primary-bg: #f4f4f5; --secondary-bg: #ffffff; --primary-text: #18181b;
+            --accent-color: #e50914; --border-color: #e4e4e7; --subtle-text: #71717a;
+        }
+        .dark-mode {
+            --primary-bg: #18181b; --secondary-bg: #27272a; --primary-text: #f4f4f5;
+            --border-color: #3f3f46; --subtle-text: #a1a1aa;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: var(--primary-bg); color: var(--primary-text); transition: background-color 0.3s, color 0.3s; }
+
+        /* --- Page & Navigation --- */
+        .page { display: none; }
+        .page.active { display: block; }
+        .app-container { padding-bottom: 70px; }
+        #home-page { padding-top: 120px; }
+
+        /* --- Header --- */
+        .app-header { position: fixed; top: 0; left: 0; width: 100%; background-color: var(--secondary-bg); padding: 10px 15px; z-index: 100; border-bottom: 1px solid var(--border-color); }
+        .search-bar { display: flex; align-items: center; background-color: var(--primary-bg); border: 1px solid var(--border-color); border-radius: 25px; padding: 5px 10px; margin-bottom: 10px; }
+        .search-bar input { flex-grow: 1; border: none; outline: none; background: transparent; color: var(--primary-text); font-size: 1rem; padding: 5px; }
+        .genres { display: flex; overflow-x: auto; scrollbar-width: none; }
+        .genres::-webkit-scrollbar { display: none; }
+        .genre-btn { background-color: var(--primary-bg); color: var(--primary-text); border: 1px solid var(--border-color); border-radius: 20px; padding: 8px 15px; margin-right: 8px; cursor: pointer; white-space: nowrap; }
+        .genre-btn.active { background-color: var(--accent-color); color: white; border-color: var(--accent-color); }
+
+        /* --- Content Grid --- */
+        .content-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 15px; padding: 15px; }
+        .content-card { cursor: pointer; }
+        .content-card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 8px; background-color: var(--secondary-bg);}
+        .content-card h3 { font-size: 0.9rem; margin-top: 5px; text-align: center; }
+
+        /* --- Detail Page --- */
+        #detail-page { padding-bottom: 20px; }
+        .detail-header { display: flex; gap: 15px; padding: 20px; }
+        .detail-poster img { width: 120px; border-radius: 8px; }
+        .detail-info h1 { font-size: 1.6rem; margin-bottom: 5px; }
+        .detail-rating { font-weight: bold; }
+        .detail-actions { display: flex; gap: 10px; margin-top: 10px; }
+        .action-button { background: var(--secondary-bg); border: 1px solid var(--border-color); color: var(--primary-text); padding: 10px 15px; border-radius: 20px; cursor: pointer; font-size: 1rem; }
+        .action-button.active { background-color: var(--accent-color); color: white; border-color: var(--accent-color); }
+        .detail-description { padding: 0 20px 20px 20px; }
+        .play-button { display: block; width: calc(100% - 40px); background-color: var(--accent-color); color: white; text-align: center; padding: 15px; border-radius: 8px; text-decoration: none; font-size: 1.2rem; margin: 0 20px 20px 20px; }
+        .seasons-container { padding: 0 20px; }
+        .seasons-container h2 { margin-top: 10px; border-bottom: 2px solid var(--accent-color); padding-bottom: 5px; }
+        .episode-list .episode-link { display: block; background-color: var(--secondary-bg); color: var(--primary-text); padding: 15px; margin-top: 10px; border-radius: 8px; text-decoration: none; cursor: pointer; }
+        .back-button { position: absolute; top: 15px; left: 15px; background: rgba(0,0,0,0.5); color: white; border: none; border-radius: 50%; width: 40px; height: 40px; font-size: 1.5rem; cursor: pointer; z-index: 10; }
+
+        /* --- Profile Page --- */
+        #profile-page { padding: 20px; }
+        .profile-section { margin-bottom: 30px; }
+        .profile-section h2 { font-size: 1.5rem; margin-bottom: 15px; border-bottom: 2px solid var(--accent-color); padding-bottom: 5px; }
+        .setting-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; background-color: var(--secondary-bg); border-radius: 8px; }
+        .theme-switch { position: relative; display: inline-block; width: 50px; height: 28px; }
+        .theme-switch input { display: none; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; border-radius: 28px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px; background-color: white; border-radius: 50%; transition: .4s; }
+        input:checked + .slider { background-color: var(--accent-color); }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        /* --- Bottom Navigation --- */
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; height: 60px; background-color: var(--secondary-bg); display: flex; justify-content: space-around; align-items: center; border-top: 1px solid var(--border-color); z-index: 100; }
+        .nav-item { cursor: pointer; text-align: center; color: var(--subtle-text); }
+        .nav-item.active { color: var(--accent-color); }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div id="home-page" class="page active">
+            <header class="app-header">
+                <div class="search-bar"><input type="text" id="searchInput" placeholder="Search..."><span style="font-size:1.2rem;">🔍</span></div>
+                <div class="genres">
+                    <button class="genre-btn active" data-genre="all">All</button><button class="genre-btn" data-genre="movies">Movies</button>
+                    <button class="genre-btn" data-genre="webseries">Webseries</button><button class="genre-btn" data-genre="kdramas">K-Dramas</button>
+                    <button class="genre-btn" data-genre="cdramas">C-Dramas</button><button class="genre-btn" data-genre="anime">Anime</button>
+                </div>
+            </header>
+            <div id="content-display" class="content-grid"></div>
+        </div>
+
+        <div id="detail-page" class="page">
+            <button id="back-btn" class="back-button">←</button>
+            <div id="detail-content"></div>
+        </div>
+
+        <div id="profile-page" class="page">
+             <div class="profile-section">
+                <h2>History</h2>
+                <div id="history-grid" class="content-grid"></div>
+            </div>
+            <div class="profile-section">
+                <h2>Watch Later</h2>
+                <div id="watchlater-grid" class="content-grid"></div>
+            </div>
+            <div class="profile-section">
+                <h2>Settings</h2>
+                <div class="setting-item">
+                    <span>Dark Mode</span>
+                    <label class="theme-switch"><input type="checkbox" id="theme-switcher"><span class="slider"></span></label>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <nav class="bottom-nav">
+        <div class="nav-item active" data-page="home-page"><span>🏠</span><p>Home</p></div>
+        <div class="nav-item" data-page="profile-page"><span>🧑🏻‍💼</span><p>Me</p></div>
+    </nav>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyD7ds4E4Bk-z2pke2q4EjQklFEp_BmzWw8",
+            authDomain: "movies-app-42b45.firebaseapp.com",
+            databaseURL: "https://movies-app-42b45-default-rtdb.firebaseio.com",
+            projectId: "movies-app-42b45",
+            storageBucket: "movies-app-42b45.firebasestorage.app",
+            messagingSenderId: "207457098753",
+            appId: "1:207457098753:web:0da4af3cb2c2acf83ef400"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const pages = document.querySelectorAll('.page');
+            const navItems = document.querySelectorAll('.nav-item');
+            
+            let allContent = [];
+            let history = JSON.parse(localStorage.getItem('loid_history')) || [];
+            let watchlater = JSON.parse(localStorage.getItem('loid_watchlater')) || [];
+
+            // --- DATA LOADING ---
+            database.ref('content').orderByChild('timestamp').on('value', snapshot => {
+                allContent = [];
+                if (snapshot.exists()) {
+                    snapshot.forEach(child => { allContent.unshift({ key: child.key, ...child.val() }); });
+                }
+                filterContent();
+            });
+
+            // --- PAGE NAVIGATION ---
+            navItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    navItems.forEach(i => i.classList.remove('active'));
+                    item.classList.add('active');
+                    const pageId = item.getAttribute('data-page');
+                    pages.forEach(p => p.id === pageId ? p.classList.add('active') : p.classList.remove('active'));
+                    if (pageId === 'profile-page') {
+                        renderHistory();
+                        renderWatchLater();
+                    }
+                });
+            });
+            document.getElementById('back-btn').addEventListener('click', () => {
+                document.getElementById('detail-page').classList.remove('active');
+                document.getElementById('home-page').classList.add('active');
+            });
+
+            // --- HOME PAGE: DISPLAY & FILTER ---
+            function displayContent(items, containerId) {
+                const container = document.getElementById(containerId);
+                container.innerHTML = '';
+                if(items.length === 0) {
+                    container.innerHTML = `<p style="grid-column: 1 / -1; text-align: center;">Nothing to show here.</p>`;
+                    return;
+                }
+                items.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'content-card';
+                    card.innerHTML = `<img src="${item.poster}" alt="${item.title}"><h3>${item.title}</h3>`;
+                    card.addEventListener('click', () => showDetailPage(item));
+                    container.appendChild(card);
+                });
+            }
+
+            function filterContent() {
+                const activeGenre = document.querySelector('.genre-btn.active').getAttribute('data-genre');
+                const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+                let filtered = allContent;
+                if (activeGenre !== 'all') filtered = filtered.filter(item => item.genre === activeGenre);
+                if (searchTerm) filtered = filtered.filter(item => item.title.toLowerCase().includes(searchTerm));
+                displayContent(filtered, 'content-display');
+            }
+            document.querySelectorAll('.genre-btn').forEach(btn => btn.addEventListener('click', () => {
+                document.querySelector('.genre-btn.active').classList.remove('active');
+                btn.classList.add('active');
+                filterContent();
+            }));
+            document.getElementById('searchInput').addEventListener('input', filterContent);
+
+            // --- DETAIL PAGE LOGIC ---
+            function showDetailPage(item) {
+                const detailContent = document.getElementById('detail-content');
+                let html = `
+                    <div class="detail-header">
+                        <div class="detail-poster"><img src="${item.poster}" alt="${item.title}"></div>
+                        <div class="detail-info">
+                            <h1>${item.title}</h1>
+                            <p class="detail-rating">⭐ ${item.rating} / 10</p>
+                            <div class="detail-actions">
+                                <button id="watch-later-btn" class="action-button">🔖 Watchlist</button>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="detail-description">${item.description}</p>`;
+
+                if (item.type === 'movie') {
+                    html += `<a id="play-movie-btn" href="${item.watchLink}" target="_blank" class="play-button">▶️ Play Movie</a>`;
+                } else if (item.type === 'series' && item.seasons) {
+                    item.seasons.forEach(season => {
+                        html += `<div class="seasons-container"><h2>Season ${season.seasonNumber}</h2><div class="episode-list">`;
+                        season.episodes.forEach((ep, index) => {
+                            html += `<div class="episode-link" data-link="${ep.link}">${ep.name}</div>`;
+                        });
+                        html += `</div></div>`;
+                    });
+                }
+                detailContent.innerHTML = html;
+
+                // Add event listeners for new elements
+                if (item.type === 'movie') {
+                    document.getElementById('play-movie-btn').addEventListener('click', () => addToHistory(item));
+                } else {
+                    detailContent.querySelectorAll('.episode-link').forEach(link => {
+                        link.addEventListener('click', () => {
+                            addToHistory(item);
+                            window.open(link.dataset.link, '_blank');
+                        });
+                    });
+                }
+                
+                // Watch Later Button Logic
+                const watchLaterBtn = document.getElementById('watch-later-btn');
+                const isInWatchlist = watchlater.some(i => i.key === item.key);
+                if (isInWatchlist) watchLaterBtn.classList.add('active');
+                
+                watchLaterBtn.addEventListener('click', () => {
+                    toggleWatchLater(item);
+                    watchLaterBtn.classList.toggle('active');
+                });
+
+                document.getElementById('home-page').classList.remove('active');
+                document.getElementById('detail-page').classList.add('active');
+            }
+
+            // --- HISTORY & WATCH LATER LOGIC ---
+            function addToHistory(item) {
+                history = history.filter(i => i.key !== item.key); // Remove old entry
+                history.unshift(item); // Add to the top
+                if (history.length > 50) history.pop(); // Limit history size
+                localStorage.setItem('loid_history', JSON.stringify(history));
+            }
+            
+            function toggleWatchLater(item) {
+                const index = watchlater.findIndex(i => i.key === item.key);
+                if (index > -1) {
+                    watchlater.splice(index, 1); // Remove if exists
+                } else {
+                    watchlater.unshift(item); // Add if not exists
+                }
+                localStorage.setItem('loid_watchlater', JSON.stringify(watchlater));
+            }
+
+            function renderHistory() {
+                const historyItems = history.map(h => allContent.find(c => c.key === h.key)).filter(Boolean);
+                displayContent(historyItems, 'history-grid');
+            }
+            function renderWatchLater() {
+                const watchlaterItems = watchlater.map(w => allContent.find(c => c.key === w.key)).filter(Boolean);
+                displayContent(watchlaterItems, 'watchlater-grid');
+            }
+
+            // --- THEME SWITCHER ---
+            const themeSwitcher = document.getElementById('theme-switcher');
+            const body = document.body;
+            if (localStorage.getItem('theme') === 'dark') {
+                body.classList.add('dark-mode');
+                themeSwitcher.checked = true;
+            }
+            themeSwitcher.addEventListener('change', () => {
+                body.classList.toggle('dark-mode');
+                localStorage.setItem('theme', body.classList.contains('dark-mode') ? 'dark' : 'light');
+            });
+        });
+    </script>
+</body>
+</html>
